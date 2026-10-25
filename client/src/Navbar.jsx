@@ -4,16 +4,19 @@ import { API_BASE } from './api'
 
 function TeamGrid({ teams, onPick }) {
   return (
-    <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
       {teams.map(team => (
         <Link
           key={team.teamAbbrev.default}
           to={`/schedule?team=${team.teamAbbrev.default}`}
           onClick={onPick}
-          className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-gray-800 transition"
+          className="flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-gray-800 transition"
         >
-          <img src={team.teamLogo} alt={team.teamAbbrev.default} className="w-8 h-8 object-contain" />
-          <span className="text-[10px] text-gray-400 text-center leading-tight">{team.teamAbbrev.default}</span>
+          {/* Light tile so dark-colored logos (e.g. Tampa Bay) stay legible */}
+          <div className="w-14 h-14 rounded-xl bg-gray-100 flex items-center justify-center p-2">
+            <img src={team.teamLogo} alt={team.teamAbbrev.default} className="max-w-full max-h-full object-contain" />
+          </div>
+          <span className="text-[11px] text-gray-300 text-center leading-tight">{team.placeName.default}</span>
         </Link>
       ))}
     </div>
@@ -69,7 +72,7 @@ function Navbar() {
             {scheduleOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setScheduleOpen(false)} />
-                <div className="absolute right-0 mt-3 w-80 max-h-96 overflow-y-auto bg-gray-900 border border-gray-800 rounded-xl p-3 shadow-2xl z-50">
+                <div className="absolute right-0 mt-3 w-[min(92vw,34rem)] max-h-[75vh] overflow-y-auto bg-gray-900 border border-gray-800 rounded-xl p-4 shadow-2xl z-50">
                   <p className="text-[10px] uppercase tracking-widest text-gray-500 mb-3 px-1">Pick a team</p>
                   <TeamGrid teams={teams} onPick={() => setScheduleOpen(false)} />
                 </div>

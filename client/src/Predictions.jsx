@@ -76,10 +76,10 @@ function TrophyCard({ emoji, name, criteria, winner }) {
         <div className="mt-auto flex items-center gap-3">
           <Avatar src={winner.avatar} fallbackSrc={winner.fallback} size="w-12 h-12" />
           <div className="min-w-0">
-            <p className="font-semibold truncate">{winner.name}</p>
-            <p className="text-xs text-gray-500">{winner.team}</p>
+            <p className="font-semibold leading-tight">{winner.name}</p>
+            <p className="text-xs text-gray-500 leading-tight mt-0.5">{winner.team}</p>
           </div>
-          <div className="ml-auto text-right">
+          <div className="ml-auto text-right shrink-0">
             <p className="text-2xl font-bold text-emerald-400 tabular-nums leading-none">{winner.value}</p>
             <p className="text-[10px] uppercase tracking-wider text-gray-500 mt-1">{winner.unit}</p>
           </div>
@@ -119,7 +119,8 @@ function Predictions() {
     return m
   }, [teams])
 
-  const logoFor = ab => teamMap[ab]?.teamLogo
+  // Dark-background logo variant — used inside the dark avatar circles.
+  const logoFor = ab => teamMap[ab]?.teamLogoDark
 
   // Minimum games to qualify for pace-based awards, so a two-game hot streak
   // doesn't win the Rocket Richard. Scales up as the season progresses.
@@ -185,24 +186,39 @@ function Predictions() {
 
   const richard = bestProjected(qualifiedSkaters, 'goals')
   const artRoss = bestProjected(qualifiedSkaters, 'points')
-  const lindsay = bestProjected(qualifiedSkaters, 'assists')
 
-  const vezina = qualifiedGoalies.length
-    ? [...qualifiedGoalies].sort((a, b) => b.savePct - a.savePct)[0]
+  // President's Trophy: the team projected to finish with the most points.
+  const presidents = teams.length
+    ? [...teams].sort((a, b) => pace(b.points, b.gamesPlayed) - pace(a.points, a.gamesPlayed))[0]
     : null
 
-  // Jennings: the club on pace to allow the fewest goals.
+  // William M. Jennings Trophy: awarded to every goaltender who plays 25+ games
+  // for the team that finishes with the lowest goals-against average. We find
+  // the team on pace for the lowest GAA, then the goalies projected to clear 25
+  // games across the full season.
+  const teamGAA = t => (t.gamesPlayed ? t.goalAgainst / t.gamesPlayed : Infinity)
   const jenningsTeam = teams.length
-    ? [...teams].sort((a, b) => pace(a.goalAgainst, a.gamesPlayed) - pace(b.goalAgainst, b.gamesPlayed))[0]
+    ? [...teams].sort((a, b) => teamGAA(a) - teamGAA(b))[0]
     : null
-  const jenningsGoalie = jenningsTeam
-    ? [...goalies.filter(g => teamOf(g) === jenningsTeam.teamAbbrev.default)]
-        .sort((a, b) => b.gamesPlayed - a.gamesPlayed)[0]
-    : null
+
+  let jenningsGoalies = []
+  if (jenningsTeam) {
+    const onTeam = goalies.filter(g => teamOf(g) === jenningsTeam.teamAbbrev.default)
+    const projGames = g => Math.round((g.gamesPlayed / jenningsTeam.gamesPlayed) * GAMES_IN_SEASON)
+    jenningsGoalies = onTeam
+      .filter(g => projGames(g) > 25)
+      .sort((a, b) => b.gamesPlayed - a.gamesPlayed)
+    // Very early in the year no one may project past 25 games yet — show the
+    // team's busiest goalie so the award still has a face.
+    if (jenningsGoalies.length === 0 && onTeam.length) {
+      jenningsGoalies = [[...onTeam].sort((a, b) => b.gamesPlayed - a.gamesPlayed)[0]]
+    }
+  }
+  const jenningsNames = jenningsGoalies.map(g => g.lastName).join(' & ')
 
   const trophies = [
     {
-      emoji: '🚀', name: 'Rocket Richard', criteria: 'Most goals',
+      emoji: '🚨', name: 'Rocket Richard', criteria: 'Most goals',
       winner: richard && {
         name: richard.skaterFullName, team: teamOf(richard),
         value: pace(richard.goals, richard.gamesPlayed), unit: 'proj. goals',
@@ -218,28 +234,21 @@ function Predictions() {
       },
     },
     {
-      emoji: '🎯', name: 'Ted Lindsay (Assists)', criteria: 'Most assists',
-      winner: lindsay && {
-        name: lindsay.skaterFullName, team: teamOf(lindsay),
-        value: pace(lindsay.assists, lindsay.gamesPlayed), unit: 'proj. assists',
-        avatar: headshot(lindsay), fallback: logoFor(teamOf(lindsay)),
+      emoji: '👑', name: "President's Trophy", criteria: 'Most regular-season points (team)',
+      winner: presidents && {
+        name: presidents.teamName.default,
+        team: `${presidents.wins}-${presidents.losses}-${presidents.otLosses}`,
+        value: pace(presidents.points, presidents.gamesPlayed), unit: 'proj. points',
+        avatar: presidents.teamLogoDark, fallback: presidents.teamLogoDark,
       },
     },
     {
-      emoji: '🧤', name: 'Vezina', criteria: `Best save % (min ${minGoalieGP} GP)`,
-      winner: vezina && {
-        name: vezina.goalieFullName, team: teamOf(vezina),
-        value: fmtPct(vezina.savePct), unit: 'save %',
-        avatar: headshot({ ...vezina, playerId: vezina.playerId }), fallback: logoFor(teamOf(vezina)),
-      },
-    },
-    {
-      emoji: '🛡️', name: 'Jennings', criteria: 'Fewest team goals against',
+      emoji: '🥅', name: 'Jennings', criteria: 'Lowest team GAA · goalies with 25+ GP',
       winner: jenningsTeam && {
         name: jenningsTeam.teamName.default,
-        team: jenningsGoalie ? jenningsGoalie.goalieFullName : jenningsTeam.teamAbbrev.default,
-        value: pace(jenningsTeam.goalAgainst, jenningsTeam.gamesPlayed), unit: 'proj. GA',
-        avatar: jenningsTeam.teamLogo, fallback: jenningsTeam.teamLogo,
+        team: jenningsNames || jenningsTeam.teamAbbrev.default,
+        value: teamGAA(jenningsTeam).toFixed(2), unit: 'proj. GAA',
+        avatar: jenningsTeam.teamLogoDark, fallback: jenningsTeam.teamLogoDark,
       },
     },
   ]
@@ -267,7 +276,7 @@ function Predictions() {
             {/* Trophy predictions */}
             <section className="mb-10">
               <h2 className="text-xl font-bold mb-4">Trophy Predictions</h2>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {trophies.map(t => <TrophyCard key={t.name} {...t} />)}
               </div>
             </section>
