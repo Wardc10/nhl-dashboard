@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 function formatDate(utcString) {
   const date = new Date(utcString)
@@ -21,10 +21,19 @@ function formatTime(utcString) {
 
 function Schedule() {
 
+  // The selected team lives in the URL (?team=) so the navbar dropdown and the
+  // in-page picker share one source of truth; defaults to New Jersey.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const selectedTeam = searchParams.get('team') || 'NJD'
+
+  const pickTeam = (abbrev) => {
+    setSearchParams({ team: abbrev })
+    setFilter('all')
+  }
+
   const [schedule, setSchedule] = useState([])  // full schedule of games for the team
   const [filter, setFilter] = useState('all')   // 'all', 'home', or 'away' filter for games
   const [teams, setTeams] = useState([])        // list of all NHL teams
-  const [selectedTeam, setSelectedTeam] = useState('NJD')  // currently selected team
   const [showTeamSelector, setTeamSelector] = useState(false)      // whether to show team picker
 
   useEffect(() => {
@@ -74,7 +83,7 @@ function Schedule() {
             </h1>
             <span className="text-gray-500 text-xl mt-1">{showTeamSelector ? '▲' : '▼'}</span>
           </button>
-          <p className="text-gray-400 mt-2 mb-6 text-sm uppercase tracking-widest">2025-26 Upcoming Schedule</p>
+          <p className="text-gray-400 mt-2 mb-6 text-sm uppercase tracking-widest">2026-27 Upcoming Schedule</p>
         </div>
 
         {showTeamSelector && (
@@ -92,9 +101,8 @@ function Schedule() {
                   <button
                     key={team.teamAbbrev.default}
                     onClick={() => {
-                      setSelectedTeam(team.teamAbbrev.default)
+                      pickTeam(team.teamAbbrev.default)
                       setTeamSelector(false)
-                      setFilter('all')
                     }}
                     className={`flex flex-col items-center gap-1 p-2 rounded-xl transition hover:bg-gray-800 ${
                       selectedTeam === team.teamAbbrev.default ? 'bg-gray-800 border border-gray-600' : ''
