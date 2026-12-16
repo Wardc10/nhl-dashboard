@@ -14,7 +14,12 @@ const limiter = rateLimit({
 })
 
 app.use(cors({
-  origin: 'https://nhl-dashboard-nine.vercel.app'
+  origin: [
+    'https://padthestats.com',
+    'https://www.padthestats.com',
+    'https://nhl-dashboard-nine.vercel.app',
+    'http://localhost:5173',
+  ],
 }))
 app.use(express.json())
 app.use(limiter)
