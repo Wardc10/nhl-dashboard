@@ -50,8 +50,8 @@ function Navbar() {
     <nav className="bg-gray-900 border-b border-gray-800 px-4 py-2 relative z-40">
       <div className="flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2 text-white font-semibold text-lg">
-          <img src="/logo.png" alt="IceMetrics" className="h-8 w-8" />
-          <span>IceMetrics</span>
+          <img src="/logo.png" alt="PadTheStats" className="h-8 w-8" />
+          <span>PadTheStats</span>
         </Link>
 
         {/* Desktop nav */}
